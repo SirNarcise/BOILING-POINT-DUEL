@@ -1,0 +1,996 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Точка кипения: Дуэль</title>
+    <style>
+        *{margin:0;padding:0;box-sizing:border-box}
+        body{font-family:'Segoe UI',Tahoma,sans-serif;background:#0a0604;color:#e8d5c0;min-height:100vh;padding:16px;background-image:radial-gradient(ellipse at 20% 50%,#1f140e 0%,#080503 100%);background-attachment:fixed}
+        .container{max-width:1400px;margin:0 auto}
+        .header{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:12px;padding:12px 24px;background:rgba(20,12,8,.92);border:1px solid #4a3228;border-radius:16px;margin-bottom:16px;backdrop-filter:blur(4px);box-shadow:0 4px 30px rgba(0,0,0,.6)}
+        .header h1{font-size:28px;letter-spacing:4px;background:linear-gradient(135deg,#f0d080,#b8860b);-webkit-background-clip:text;-webkit-text-fill-color:transparent;text-shadow:0 0 30px rgba(232,200,122,.2)}
+        .header .score-wrap{display:flex;gap:24px;font-size:17px;font-weight:bold}
+        .header .score-wrap .s1{color:#d4a060}
+        .header .score-wrap .s2{color:#8a7ac0}
+        .header .phase-badge{background:#2a1a10;padding:4px 16px;border-radius:30px;border:1px solid #6a4a38;font-size:14px}
+        .header .turn-badge{background:#3a2a1a;padding:4px 16px;border-radius:30px;border:1px solid #8a6a4a;font-size:14px;color:#e8c87a}
+        .header .deck-info{display:flex;gap:20px;font-size:14px;color:#b09070}
+        .header .deck-info span{background:#1a0e08;padding:2px 12px;border-radius:20px;border:1px solid #3a2a1a}
+        .temp-slider-container{background:linear-gradient(145deg,#1a0e08,#0f0805);border:1px solid #4a3228;border-radius:30px;padding:8px 20px 14px;margin-bottom:16px;text-align:center;box-shadow:inset 0 0 30px rgba(0,0,0,.5);position:relative}
+        .temp-slider-container .temp-label{font-size:14px;color:#b09070;letter-spacing:2px}
+        .temp-slider-container .temp-value{font-size:32px;font-weight:bold;color:#e8c87a;text-shadow:0 0 20px rgba(232,200,122,.15);transition:color .3s}
+        .temp-slider-container .temp-value.negative{color:#6a9ac0;text-shadow:0 0 20px rgba(106,154,192,.3)}
+        .temp-slider-container .temp-value.positive{color:#e87a4a;text-shadow:0 0 20px rgba(232,122,74,.3)}
+        .temp-slider{display:flex;justify-content:space-between;align-items:center;padding:0 4px;position:relative;margin-top:6px}
+        .temp-slider .temp-mark{flex:1;text-align:center;font-size:11px;color:#4a3a2a;cursor:pointer;padding:4px 0;transition:all .2s;border-radius:4px;user-select:none}
+        .temp-slider .temp-mark:hover{color:#b09070;background:rgba(232,200,122,.05)}
+        .temp-slider .temp-mark.active{color:#e8c87a;font-weight:bold;background:rgba(232,200,122,.1)}
+        .temp-slider .temp-mark .mark-value{font-size:13px;font-weight:bold}
+        .temp-slider .temp-mark .mark-label{font-size:9px;opacity:.6}
+        .temp-slider .temp-line{position:absolute;top:50%;left:5%;right:5%;height:2px;background:linear-gradient(to right,#4a7a9a,#6a9ac0,#8a7a6a,#c07a4a,#e87a4a);transform:translateY(-50%);border-radius:2px;z-index:0;opacity:.4}
+        .temp-slider .temp-marker{position:absolute;top:50%;width:18px;height:18px;background:radial-gradient(circle,#f0d080,#b8860b);border:2px solid #f0d5b0;border-radius:50%;transform:translate(-50%,-50%);box-shadow:0 0 20px rgba(232,200,122,.3);z-index:1;transition:left .3s;cursor:pointer}
+        .temp-slider .temp-marker::after{content:'▲';position:absolute;top:-18px;left:50%;transform:translateX(-50%);font-size:12px;color:#e8c87a}
+        .location-box{background:linear-gradient(145deg,#2c1a10,#1a0e08);border:2px solid #5a3a28;border-radius:14px;padding:12px 20px;text-align:center;margin-bottom:16px;box-shadow:0 4px 20px rgba(0,0,0,.5);overflow:hidden}
+        .location-box .loc-name{font-size:24px;font-weight:bold;color:#e8c87a}
+        .location-box .loc-effect{font-size:16px;color:#c0a080;margin-top:4px}
+        .field{display:flex;gap:20px;flex-wrap:wrap;margin-bottom:16px}
+        .player-zone{flex:1;min-width:280px;background:rgba(20,12,8,.85);border:2px solid #3a2a1a;border-radius:16px;padding:14px;backdrop-filter:blur(2px);box-shadow:0 4px 25px rgba(0,0,0,.4);transition:border-color .3s}
+        .player-zone.p1{border-color:#7a4a2a}
+        .player-zone.p2{border-color:#4a3a5a}
+        .player-zone .zone-title{font-size:18px;font-weight:bold;text-align:center;padding-bottom:8px;border-bottom:1px solid #2a1a10;margin-bottom:12px}
+        .player-zone.p1 .zone-title{color:#d4a060}
+        .player-zone.p2 .zone-title{color:#8a7ac0}
+        .slots{display:flex;gap:8px;justify-content:center}
+        .slot{flex:1;min-height:150px;min-width:60px;background:rgba(15,8,5,.7);border:2px dashed #3a2a1a;border-radius:12px;padding:6px;display:flex;flex-direction:column;align-items:center;justify-content:center;transition:all .3s;position:relative;cursor:default;box-shadow:inset 0 0 20px rgba(0,0,0,.5)}
+        .slot .slot-num{position:absolute;top:4px;left:8px;font-size:12px;color:#5a4a3a;font-weight:bold}
+        .slot.highlight{border-color:#e8c87a;background:rgba(232,200,122,.08);box-shadow:0 0 25px rgba(232,200,122,.1);cursor:pointer}
+        .slot.drag-over{border-color:#f0d080;background:rgba(232,200,122,.2);transform:scale(1.04);box-shadow:0 0 40px rgba(232,200,122,.2)}
+        .slot .empty-msg{color:#3a2a1a;font-size:13px}
+        .slot.tech-target{border-color:#ff6a4a;background:rgba(255,106,74,.15);box-shadow:0 0 30px rgba(255,106,74,.3);cursor:pointer}
+        .slot.tech-target-allowed{border-color:#7fc87a;background:rgba(127,200,122,.15);box-shadow:0 0 30px rgba(127,200,122,.3);cursor:pointer}
+        .char-card{width:100%;background:linear-gradient(145deg,#2a1a10,#1a0e08);border:2px solid #5a3a28;border-radius:10px;padding:6px 4px;text-align:center;transition:all .3s;position:relative;box-shadow:0 4px 12px rgba(0,0,0,.5)}
+        .char-card .c-name{font-weight:bold;font-size:13px;color:#f0d5b0}
+        .char-card .c-power{font-size:26px;font-weight:bold;color:#e8c87a;line-height:1.2}
+        .char-card .c-ability{font-size:9px;color:#b09070;margin-top:2px;line-height:1.2}
+        .char-card.enemy{background:linear-gradient(145deg,#1a1028,#0f0818);border-color:#5a4a7a}
+        .char-card.dead{opacity:.25;filter:grayscale(1)}
+        .char-card .c-result{position:absolute;top:-8px;right:-8px;font-size:22px;filter:drop-shadow(0 0 8px rgba(0,0,0,.8))}
+        .char-card.hidden-card{background:#1a0e08;border-color:#3a2a1a;color:#3a2a1a;display:flex;align-items:center;justify-content:center;font-size:36px;min-height:80px}
+        .char-card.hidden-card .c-name{color:#3a2a1a}
+        .char-card.hidden-card .c-power,.char-card.hidden-card .c-ability{display:none}
+        .char-card.fixed{opacity:.5;filter:grayscale(.8);border-color:#6a6a6a;cursor:default}
+        .hand{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;padding:10px 4px;min-height:50px;background:rgba(10,6,4,.5);border-radius:10px;margin-top:10px;border:1px solid #2a1a10}
+        .hand .hand-char{width:120px;padding:8px 6px;background:linear-gradient(145deg,#2a1a10,#1a0e08);border:2px solid #4a3228;border-radius:10px;text-align:center;transition:all .2s;user-select:none;box-shadow:0 2px 10px rgba(0,0,0,.4);display:flex;flex-direction:column;align-items:center}
+        .hand .hand-char.interactive{cursor:grab}
+        .hand .hand-char.interactive:hover{border-color:#e8c87a;transform:scale(1.04) translateY(-2px);box-shadow:0 8px 25px rgba(232,200,122,.15)}
+        .hand .hand-char.interactive:active{cursor:grabbing}
+        .hand .hand-char.fixed{opacity:.5;filter:grayscale(.8);border-color:#6a6a6a;cursor:default;transform:none!important;box-shadow:none!important}
+        .hand .hand-char .h-icon{font-size:24px;line-height:1}
+        .hand .hand-char .h-name{font-weight:bold;font-size:13px;color:#f0d5b0;margin-top:2px}
+        .hand .hand-char .h-power{font-weight:bold;color:#e8c87a;font-size:20px}
+        .hand .hand-char .h-ability{font-size:9px;color:#b09070;margin-top:2px;line-height:1.2}
+        .hand-controls{display:flex;justify-content:center;gap:10px;margin-top:8px}
+        .hand-controls button{padding:4px 14px;font-size:13px;font-weight:bold;font-family:inherit;background:#2a1a10;color:#f0d5b0;border:1px solid #5a3a28;border-radius:8px;cursor:pointer;transition:all .2s}
+        .hand-controls button:hover{border-color:#e8c87a;background:#3a2a1a}
+        .tech-hand-container{background:rgba(20,12,8,.75);border-radius:16px;padding:12px;margin-top:8px;border:1px solid #3a2a1a;box-shadow:0 4px 20px rgba(0,0,0,.3)}
+        .tech-hand-title{text-align:center;font-size:14px;color:#b09070;margin-bottom:6px}
+        .tech-hand{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;padding:4px;min-height:30px}
+        .tech-card{padding:4px 12px;background:linear-gradient(145deg,#1a2a3a,#0a1a2a);border:2px solid #3a5a7a;border-radius:10px;color:#b0d0e8;font-size:13px;cursor:pointer;transition:all .2s;user-select:none;box-shadow:0 2px 10px rgba(0,0,0,.4);text-align:center}
+        .tech-card:hover:not(.disabled){border-color:#7fc87a;transform:scale(1.04);box-shadow:0 8px 25px rgba(127,200,122,.2)}
+        .tech-card.selected{border-color:#f0d080;background:#2a3a4a;box-shadow:0 0 30px rgba(232,200,122,.2)}
+        .tech-card .tech-name{font-weight:bold;font-size:13px}
+        .tech-card .tech-desc{font-size:10px;color:#a0b0c0}
+        .tech-card.disabled{opacity:.4;cursor:not-allowed;transform:none!important;box-shadow:none!important}
+        .tech-card.used{opacity:.2;cursor:not-allowed;transform:none!important}
+        .faction-select-wrapper{background:rgba(20,12,8,.85);border-radius:16px;padding:20px;margin-bottom:16px;border:1px solid #4a3228;box-shadow:0 4px 30px rgba(0,0,0,.5)}
+        .faction-select-wrapper .title{text-align:center;font-size:22px;color:#e8c87a;margin-bottom:16px}
+        .faction-select-wrapper .subtitle{text-align:center;font-size:14px;color:#b09070;margin-bottom:12px}
+        .faction-select-row{display:flex;gap:20px;justify-content:center;flex-wrap:wrap}
+        .faction-select-col{flex:1;min-width:220px;background:rgba(10,6,4,.5);border-radius:12px;padding:12px;border:1px solid #3a2a1a}
+        .faction-select-col .col-title{text-align:center;font-weight:bold;margin-bottom:8px}
+        .faction-select-col .col-title.p1{color:#d4a060}
+        .faction-select-col .col-title.p2{color:#8a7ac0}
+        .faction-select{display:flex;flex-wrap:wrap;gap:10px;justify-content:center}
+        .faction-card{width:130px;padding:10px;background:linear-gradient(145deg,#1a0e08,#2a1a10);border:2px solid #4a3228;border-radius:14px;cursor:pointer;transition:all .25s;text-align:center;box-shadow:0 4px 15px rgba(0,0,0,.4);user-select:none}
+        .faction-card:hover:not(.disabled){border-color:#e8c87a;transform:scale(1.04);box-shadow:0 8px 30px rgba(232,200,122,.15)}
+        .faction-card.selected{border-color:#f0d080;background:#3a2a1a;box-shadow:0 0 30px rgba(232,200,122,.2)}
+        .faction-card.disabled{opacity:.3;cursor:not-allowed;transform:none!important}
+        .faction-card .f-icon{font-size:36px}
+        .faction-card .f-name{font-weight:bold;font-size:15px;color:#f0d5b0;margin-top:4px}
+        .faction-card .f-desc{font-size:10px;color:#b09070;margin-top:2px}
+        .faction-card .f-current{font-size:12px;color:#8a7ac0;margin-top:4px}
+        .actions{display:flex;gap:12px;flex-wrap:wrap;justify-content:center;margin:12px 0}
+        .actions button{padding:10px 30px;font-size:16px;font-weight:bold;font-family:inherit;background:linear-gradient(145deg,#2a1a10,#1a0e08);color:#f0d5b0;border:2px solid #5a3a28;border-radius:12px;cursor:pointer;transition:all .3s;box-shadow:0 4px 15px rgba(0,0,0,.4)}
+        .actions button:hover:not(:disabled){border-color:#e8c87a;background:#3a2a1a;transform:scale(1.03) translateY(-2px);box-shadow:0 8px 30px rgba(232,200,122,.1)}
+        .actions button:disabled{opacity:.3;cursor:not-allowed;transform:none!important;box-shadow:none!important}
+        .actions button.primary{background:linear-gradient(145deg,#3a2a1a,#2a1a10);border-color:#8a6a4a}
+        .actions button.danger{border-color:#7a3a2a}
+        .actions button.success{border-color:#5a8a4a;background:#1a2a10}
+        .actions button.continue-btn{border-color:#f0d080;background:#3a2a1a;display:none;font-size:18px;padding:12px 40px}
+        .actions button.continue-btn.show{display:inline-block}
+        .battle-log{background:rgba(10,6,4,.92);border:1px solid #2a1a10;border-radius:12px;padding:14px;max-height:180px;overflow-y:auto;font-size:13px;line-height:1.6;box-shadow:inset 0 0 30px rgba(0,0,0,.6);margin-top:12px}
+        .battle-log .log-entry{padding:2px 0;border-bottom:1px solid #1a0e08}
+        .battle-log .log-entry .hl{color:#e8c87a}
+        .battle-log .log-entry .win{color:#7fc87a}
+        .modal-overlay{position:fixed;top:0;left:0;width:100%;height:100%;background:rgba(0,0,0,.85);display:none;align-items:center;justify-content:center;z-index:2000;backdrop-filter:blur(6px)}
+        .modal-overlay.show{display:flex}
+        .modal{background:linear-gradient(145deg,#2c1810,#1a0e08);border:3px solid #6a4a38;border-radius:24px;padding:30px 40px;text-align:center;max-width:600px;width:90%;box-shadow:0 0 80px rgba(232,200,122,.15);animation:modalPop .4s;max-height:80vh;overflow-y:auto}
+        @keyframes modalPop{0%{transform:scale(.8) translateY(40px);opacity:0}100%{transform:scale(1) translateY(0);opacity:1}}
+        .modal h2{font-size:28px;color:#e8c87a;margin-bottom:12px}
+        .modal .sub{font-size:16px;color:#c0a080;margin-bottom:16px}
+        .modal .card-grid{display:flex;flex-wrap:wrap;gap:10px;justify-content:center;margin:12px 0}
+        .modal .card-grid .mini-card{width:120px;padding:8px;background:#2a1a10;border:2px solid #5a3a28;border-radius:10px;cursor:pointer;transition:all .2s;text-align:center}
+        .modal .card-grid .mini-card:hover{border-color:#e8c87a;transform:scale(1.03)}
+        .modal .card-grid .mini-card .mc-icon{font-size:28px}
+        .modal .card-grid .mini-card .mc-name{font-weight:bold;font-size:13px}
+        .modal .card-grid .mini-card .mc-power{font-weight:bold;color:#e8c87a}
+        .modal .card-grid .mini-card .mc-ability{font-size:9px;color:#b09070}
+        .modal .cancel-btn{margin-top:12px;padding:8px 20px;background:#3a2a1a;border:2px solid #7a3a2a;border-radius:10px;color:#f0d5b0;cursor:pointer;font-size:15px}
+        .modal .cancel-btn:hover{border-color:#e8c87a}
+        #cameraModal .modal{max-width:600px}
+        #cameraModalContent{margin:16px 0;font-size:16px;text-align:left;background:#1a0e08;padding:12px;border-radius:8px;max-height:300px;overflow-y:auto}
+        #cameraModalContent div{margin:4px 0;padding:4px 8px;background:#2a1a10;border-radius:4px}
+        .modal button{padding:10px 30px;font-size:16px;font-weight:bold;font-family:inherit;background:#3a2a1a;color:#f0d5b0;border:2px solid #8a6a4a;border-radius:12px;cursor:pointer;transition:.3s}
+        .modal button:hover{border-color:#e8c87a;transform:scale(1.04)}
+        .slot.battle-anim{animation:pulse .6s}
+        @keyframes pulse{0%{transform:scale(1)}40%{transform:scale(1.08);border-color:#ff6a4a;box-shadow:0 0 40px rgba(255,106,74,.3)}70%{transform:scale(.96)}100%{transform:scale(1)}}
+        .slot .flash-win{animation:flashWin .5s}
+        @keyframes flashWin{0%,100%{box-shadow:none}50%{box-shadow:0 0 50px rgba(127,200,122,.6)}}
+        .slot .flash-lose{animation:flashLose .5s}
+        @keyframes flashLose{0%,100%{box-shadow:none}50%{box-shadow:0 0 50px rgba(255,106,74,.6)}}
+        @media(max-width:900px){.field{flex-direction:column}.player-zone{min-width:unset}.slots{gap:4px}.slot{min-height:130px;min-width:45px}.header{flex-direction:column;text-align:center}.modal{padding:20px;margin:0 10px}.faction-card{width:110px;padding:8px}.hand .hand-char{width:100px;padding:6px 4px}.hand .hand-char .h-icon{font-size:20px}.hand .hand-char .h-power{font-size:18px}.tech-card{font-size:12px;padding:4px 10px}}
+        @media(max-width:500px){.slot{min-height:100px;min-width:35px;padding:4px}.char-card .c-name{font-size:10px}.char-card .c-power{font-size:18px}.char-card .c-ability{font-size:8px}.header h1{font-size:20px}.actions button{padding:8px 16px;font-size:13px}.faction-card{width:95px;padding:6px}.faction-card .f-icon{font-size:28px}.faction-card .f-name{font-size:13px}.hand .hand-char{width:80px;padding:4px 2px}.hand .hand-char .h-icon{font-size:16px}.hand .hand-char .h-name{font-size:10px}.hand .hand-char .h-power{font-size:14px}.hand .hand-char .h-ability{font-size:7px}.tech-card{font-size:11px;padding:3px 8px}.tech-card .tech-name{font-size:12px}}
+    </style>
+</head>
+<body>
+<div class="container" id="app">
+    <div class="header">
+        <h1>🔥 ТОЧКА КИПЕНИЯ: ДУЭЛЬ</h1>
+        <div class="score-wrap">
+            <span class="s1">🛡️ Спецназ: <span id="score1">0</span></span>
+            <span class="s2">💀 Террорист: <span id="score2">0</span></span>
+        </div>
+        <span class="phase-badge" id="phaseBadge">📋 Выбор фракций</span>
+        <span class="turn-badge" id="turnBadge">🎯 Ход: Спецназ</span>
+        <div class="deck-info">
+            <span id="deckInfo1">📦 Колода: 0 | Сброс: 0</span>
+            <span id="deckInfo2">📦 Колода: 0 | Сброс: 0</span>
+        </div>
+    </div>
+
+    <div class="temp-slider-container" id="tempContainer">
+        <div class="temp-label">🌡️ ШКАЛА НАПРЯЖЕНИЯ</div>
+        <div class="temp-value" id="tempValue">0°</div>
+        <div class="temp-slider" id="tempSlider">
+            <div class="temp-line"></div>
+            <div class="temp-marker" id="tempMarker" style="left:50%;"></div>
+            <div class="temp-mark" data-value="-5"><span class="mark-value">-5</span><br><span class="mark-label">❄️</span></div>
+            <div class="temp-mark" data-value="-4"><span class="mark-value">-4</span></div>
+            <div class="temp-mark" data-value="-3"><span class="mark-value">-3</span></div>
+            <div class="temp-mark" data-value="-2"><span class="mark-value">-2</span></div>
+            <div class="temp-mark" data-value="-1"><span class="mark-value">-1</span></div>
+            <div class="temp-mark active" data-value="0"><span class="mark-value">0</span><br><span class="mark-label">⚖️</span></div>
+            <div class="temp-mark" data-value="1"><span class="mark-value">+1</span></div>
+            <div class="temp-mark" data-value="2"><span class="mark-value">+2</span></div>
+            <div class="temp-mark" data-value="3"><span class="mark-value">+3</span></div>
+            <div class="temp-mark" data-value="4"><span class="mark-value">+4</span></div>
+            <div class="temp-mark" data-value="5"><span class="mark-value">+5</span><br><span class="mark-label">🔥</span></div>
+        </div>
+    </div>
+
+    <div class="location-box" id="locationBox">
+        <div class="loc-name" id="locName">📍 Заброшенная мельница</div>
+        <div class="loc-effect" id="locEffect">Слоты 1 и 3: +3 Силы</div>
+    </div>
+
+    <div class="field">
+        <div class="player-zone p1" id="zone1">
+            <div class="zone-title">🛡️ Спецназ — Отряд</div>
+            <div class="slots" id="slots1">
+                <div class="slot" data-player="0" data-slot="0"><span class="slot-num">1</span><span class="empty-msg">⬜</span></div>
+                <div class="slot" data-player="0" data-slot="1"><span class="slot-num">2</span><span class="empty-msg">⬜</span></div>
+                <div class="slot" data-player="0" data-slot="2"><span class="slot-num">3</span><span class="empty-msg">⬜</span></div>
+                <div class="slot" data-player="0" data-slot="3"><span class="slot-num">4</span><span class="empty-msg">⬜</span></div>
+                <div class="slot" data-player="0" data-slot="4"><span class="slot-num">5</span><span class="empty-msg">⬜</span></div>
+            </div>
+            <div class="hand" id="hand1"></div>
+            <div class="hand-controls"><button onclick="showDiscard(0)">📜 Сброс (<span id="discardCount1">0</span>)</button></div>
+            <div class="tech-hand-container" id="techContainer1">
+                <div class="tech-hand-title">🛠️ Технологии Спецназа</div>
+                <div class="tech-hand" id="techHand1"></div>
+            </div>
+        </div>
+
+        <div class="player-zone p2" id="zone2">
+            <div class="zone-title">💀 Террорист — Отряд</div>
+            <div class="slots" id="slots2">
+                <div class="slot" data-player="1" data-slot="0"><span class="slot-num">1</span><span class="empty-msg">⬜</span></div>
+                <div class="slot" data-player="1" data-slot="1"><span class="slot-num">2</span><span class="empty-msg">⬜</span></div>
+                <div class="slot" data-player="1" data-slot="2"><span class="slot-num">3</span><span class="empty-msg">⬜</span></div>
+                <div class="slot" data-player="1" data-slot="3"><span class="slot-num">4</span><span class="empty-msg">⬜</span></div>
+                <div class="slot" data-player="1" data-slot="4"><span class="slot-num">5</span><span class="empty-msg">⬜</span></div>
+            </div>
+            <div class="hand" id="hand2"></div>
+            <div class="hand-controls"><button onclick="showDiscard(1)">📜 Сброс (<span id="discardCount2">0</span>)</button></div>
+            <div class="tech-hand-container" id="techContainer2">
+                <div class="tech-hand-title">🛠️ Технологии Террориста</div>
+                <div class="tech-hand" id="techHand2"></div>
+            </div>
+        </div>
+    </div>
+
+    <div id="factionSelectArea" class="faction-select-wrapper">
+        <div class="title">⚡ ВЫБОР ФРАКЦИЙ</div>
+        <div class="subtitle">Игроки по очереди выбирают по <strong>ОДНОЙ</strong> фракции. Всего 4 выбора (по 2 каждому).</div>
+        <div class="faction-select-row">
+            <div class="faction-select-col">
+                <div class="col-title p1">🛡️ Спецназ</div>
+                <div id="factionSelect1" class="faction-select"></div>
+            </div>
+            <div class="faction-select-col">
+                <div class="col-title p2">💀 Террорист</div>
+                <div id="factionSelect2" class="faction-select"></div>
+            </div>
+        </div>
+        <div class="actions"><button id="btnConfirmFactions" disabled>✅ Подтвердить выбор</button></div>
+    </div>
+
+    <div class="actions" id="gameActions" style="display:none;">
+        <button id="btnConfirmSetup" disabled>🔒 Зафиксировать расстановку</button>
+        <button id="btnSkipTech" disabled style="display:none;">⏭️ Пропустить ход</button>
+        <button id="btnContinue" class="continue-btn">▶️ Продолжить</button>
+        <button id="btnReset" class="danger">🔄 Новая игра</button>
+    </div>
+
+    <div class="battle-log" id="battleLog">
+        <div class="log-entry">📜 Добро пожаловать в Точку кипения! Спецназ выбирает первую фракцию.</div>
+    </div>
+</div>
+
+<!-- Модалки -->
+<div class="modal-overlay" id="discardModal"><div class="modal"><h2 id="discardModalTitle">📜 Сброс</h2><div id="discardModalContent" class="card-grid"></div><button class="cancel-btn" onclick="closeDiscardModal()">Закрыть</button></div></div>
+<div class="modal-overlay" id="selectModal"><div class="modal"><h2 id="selectModalTitle">Выберите карту</h2><div id="selectModalContent" class="card-grid"></div><button class="cancel-btn" onclick="cancelSelect()">Отмена</button></div></div>
+<div class="modal-overlay" id="cameraModal"><div class="modal"><h2 id="cameraModalTitle">📷 Видео камера</h2><div id="cameraModalContent"></div><button id="cameraModalBtn" style="padding:10px 30px; font-size:16px; font-weight:bold; font-family:inherit; background:#3a2a1a; color:#f0d5b0; border:2px solid #8a6a4a; border-radius:12px; cursor:pointer;">Закрыть</button></div></div>
+<div class="modal-overlay" id="modal"><div class="modal"><h2 id="modalTitle">🏆 Победа!</h2><div class="sub" id="modalSub">Спецназ выиграл раунд</div><div class="det" id="modalDet">Счёт: 1 — 0</div><button id="modalBtn">Продолжить</button></div></div>
+
+<script>
+// ===================================================================
+// 1. ДАННЫЕ ФРАКЦИЙ
+// ===================================================================
+const FACTIONS = {
+    f1: { name:'Ржавые Бури', icon:'⚒️', desc:'Шахтёры-подрывники',
+         cards:[
+            {id:'f1_1',name:'Смертник-взрывник',power:1,icon:'💥',ability:'Поражение → ничья, сбрось верхнюю карту колоды, возьми 2 карты в руку.'},
+            {id:'f1_2',name:'Сцепщик',power:2,icon:'🔗',ability:'Если левый союзник победил → + его сила.'},
+            {id:'f1_3',name:'Дизель-инженер',power:3,icon:'⚙️',ability:'Победа → возьми технологию. Поражение → сбрось 2 верхние карты колоды.'},
+            {id:'f1_4',name:'Отбойщик',power:4,icon:'⛏️',ability:'Без способностей.'},
+            {id:'f1_5',name:'Проходческий Монстр',power:5,icon:'🐲',ability:'Только в 5-м слоте, иначе сила=1. Победа → замешай 1 карту из сброса в колоду.'}
+        ]
+    },
+    f2: { name:'Секта Абсолюта', icon:'🌀', desc:'Поклонники Ядра',
+         cards:[
+            {id:'f2_1',name:'Климатический фанатик',power:1,icon:'🌡️',ability:'+ сила = |температура|.'},
+            {id:'f2_2',name:'Алхимик-травитель',power:2,icon:'🧪',ability:'Ослабляет врага на 1 за каждого победившего союзника.'},
+            {id:'f2_3',name:'Пророк Нуля',power:3,icon:'0️⃣',ability:'Если температура = 0 → сила ×3.'},
+            {id:'f2_4',name:'Термо-излучатель',power:4,icon:'🔥',ability:'Победа → +1 к шкале в свою сторону.'},
+            {id:'f2_5',name:'Хладнокровный Хирург',power:5,icon:'❄️',ability:'Если температура = 0 → сила = 1.'}
+        ]
+    },
+    f3: { name:'Псы Войны', icon:'🐺', desc:'Дикие Наёмники',
+         cards:[
+            {id:'f3_1',name:'Мясо',power:1,icon:'🥩',ability:'Без способностей.'},
+            {id:'f3_2',name:'Каратель «Бит»',power:2,icon:'🎵',ability:'Удваивает силу против чётной силы врага.'},
+            {id:'f3_3',name:'Берсерк',power:3,icon:'😡',ability:'+1 сила за каждую карту в твоём сбросе (макс +4).'},
+            {id:'f3_4',name:'Ветеран',power:4,icon:'🎖️',ability:'Поражение → ослабляет следующего союзника на 2.'},
+            {id:'f3_5',name:'Ронин',power:5,icon:'⚔️',ability:'Проигрывает силе 1. Победа → возвращается в руку.'}
+        ]
+    },
+    f4: { name:'Полевой Госпиталь', icon:'🏥', desc:'Доктора',
+         cards:[
+            {id:'f4_1',name:'Санитар',power:1,icon:'🩹',ability:'Если соседний союзник погиб → замешай его в колоду.'},
+            {id:'f4_2',name:'Военврач',power:2,icon:'💉',ability:'Ничья → возвращается в руку.'},
+            {id:'f4_3',name:'Хирург-реаниматолог',power:3,icon:'🔬',ability:'+ сила = сила выбранного погибшего из сброса.'},
+            {id:'f4_4',name:'Главврач базы',power:4,icon:'👨‍⚕️',ability:'Победа → возьми 1 карту из сброса в руку.'},
+            {id:'f4_5',name:'Психопат с пилой',power:5,icon:'🪚',ability:'Победа → -2 силы следующему союзнику.'}
+        ]
+    },
+    f5: { name:'Утилизаторы', icon:'♻️', desc:'Мародёры Свалки',
+         cards:[
+            {id:'f5_1',name:'Мусорщик',power:1,icon:'🗑️',ability:'+1 сила за каждую технологию в общем сбросе.'},
+            {id:'f5_2',name:'Ткач Сплавов',power:2,icon:'🧵',ability:'Победа → возьми 1 технологию из сброса врага.'},
+            {id:'f5_3',name:'Барахольщик',power:3,icon:'📦',ability:'Если в твоём сбросе >=3 карт → -2 силы врагу.'},
+            {id:'f5_4',name:'Прессовщик хлама',power:4,icon:'🏋️',ability:'Сожги 1 карту из сброса → +1 сила (сила 5).'},
+            {id:'f5_5',name:'Железный Голем',power:5,icon:'🤖',ability:'Сила = количество карт в твоём сбросе (макс 5).'}
+        ]
+    },
+    f6: { name:'Дикие Окраины', icon:'🏜️', desc:'Пограничный Конвой',
+         cards:[
+            {id:'f6_1',name:'Снайпер засады',power:1,icon:'🔭',ability:'Победа → сбрось 1 закрытую карту врага.'},
+            {id:'f6_2',name:'Глушитель',power:2,icon:'📡',ability:'Блокирует способность врага.'},
+            {id:'f6_3',name:'Капканщик',power:3,icon:'🪤',ability:'+2 силы, если в предыдущем слоте была ничья.'},
+            {id:'f6_4',name:'Проводник',power:4,icon:'🧭',ability:'Сила = перевес врагов – перевес союзников (в прошлых слотах).'},
+            {id:'f6_5',name:'Смотритель Рубежа',power:5,icon:'🚧',ability:'Победа → уничтожь 1 свою технологию.'}
+        ]
+    }
+};
+const FACTION_KEYS = Object.keys(FACTIONS);
+const LOCATIONS = [
+    { name:'Заброшенная мельница', effect:'Слоты 1 и 3: +3 Силы', mods:{0:3,2:3}, techReward:false },
+    { name:'Бар "Пьяная подкова"', effect:'Слот 2: -2, Слот 4: +2', mods:{1:-2,3:2}, techReward:false },
+    { name:'Кладбище', effect:'Слоты 3 и 5: обмен силами', mods:{2:'swap',4:'swap'}, techReward:false },
+    { name:'Горящий мост', effect:'Слот 1: сила ×3', mods:{0:'triple'}, techReward:false },
+    { name:'Банк', effect:'Слоты 2 и 4: побеждает меньшая', mods:{1:'reverse',3:'reverse'}, techReward:false },
+    { name:'Секретная лаборатория', effect:'В конце раунда все получают технологию', mods:{}, techReward:true },
+    { name:'База данных', effect:'В конце раунда все получают технологию', mods:{}, techReward:true },
+    { name:'Кибер-склад', effect:'В конце раунда все получают технологию', mods:{}, techReward:true }
+];
+const TECH_TYPES = [
+    { id:'hack', name:'Взлом', desc:'Поменять двух врагов местами' },
+    { id:'regroup', name:'Перегруппировка', desc:'Поменять двух своих местами' },
+    { id:'camera', name:'Видео камера', desc:'Показать двух врагов' },
+    { id:'inject', name:'Инъекция', desc:'+3 силы союзнику' },
+    { id:'drone', name:'Дрон-камикадзе', desc:'Если враг >=3 силы, снять 3' }
+];
+function shuffle(a){for(let i=a.length-1;i>0;i--){let j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a}
+function randLoc(){return LOCATIONS[Math.floor(Math.random()*LOCATIONS.length)]}
+function buildTechDeck(){let d=[];for(let t of TECH_TYPES)for(let i=0;i<5;i++)d.push({id:t.id+'_'+i,type:t.id,name:t.name,desc:t.desc});return shuffle(d)}
+function findChar(id){for(let f in FACTIONS)for(let c of FACTIONS[f].cards)if(c.id===id)return c;return null}
+
+// ===================================================================
+// 2. СОСТОЯНИЕ
+// ===================================================================
+const S = {
+    players:[
+        { id:0, name:'Спецназ', score:0, deck:[], hand:[], discard:[], slots:[null,null,null,null,null],
+          fixed:false, fixedChars:[], techHand:[], factionKeys:[] },
+        { id:1, name:'Террорист', score:0, deck:[], hand:[], discard:[], slots:[null,null,null,null,null],
+          fixed:false, fixedChars:[], techHand:[], factionKeys:[] }
+    ],
+    current:0, phase:'faction_select', location:null, round:1,
+    isAnimating:false, gameOver:false,
+    techDeck:[], techDiscard:[],
+    techCurrentPlayer:0, techSelectedCard:null, techWaitingForTarget:false,
+    techTargetType:null, techTargetCount:0, techTargets:[],
+    techUsedThisTurn:false, techSkipped:false,
+    temperature:0, balance:0,
+    waitingForContinue:false, continueResolve:null,
+    factionSelectionDone:false, selectResolve:null,
+    battleSlotIndex: -1 // для пошагового открытия слотов
+};
+
+// ===================================================================
+// 3. ВСПОМОГАТЕЛЬНЫЕ
+// ===================================================================
+function log(msg, cls=''){const el=document.getElementById('battleLog');const d=document.createElement('div');d.className='log-entry'+(cls?' '+cls:'');d.innerHTML=msg;el.appendChild(d);el.scrollTop=el.scrollHeight}
+function sleep(ms){return new Promise(r=>setTimeout(r,ms))}
+function getTechCard(){if(S.techDeck.length===0){S.techDeck=shuffle([...S.techDiscard]);S.techDiscard=[];if(S.techDeck.length===0)return null}return S.techDeck.pop()}
+function giveTechCard(p){const c=getTechCard();if(c){S.players[p].techHand.push(c);log('🛠️ '+S.players[p].name+' получил технологию: '+c.name);return true}return false}
+function discardTech(p,i){const c=S.players[p].techHand.splice(i,1)[0];if(c)S.techDiscard.push(c)}
+function setTemperature(v){S.temperature=Math.max(-5,Math.min(5,v));updateTempDisplay();S.balance=S.temperature;if(S.temperature===-5)endGame(0);else if(S.temperature===5)endGame(1)}
+function updateTempDisplay(){const val=document.getElementById('tempValue'),marker=document.getElementById('tempMarker');const marks=document.querySelectorAll('.temp-mark');const t=S.temperature;val.textContent=t+'°';val.className='temp-value'+(t<0?' negative':t>0?' positive':'');const p=((t+5)/10)*100;marker.style.left=p+'%';marks.forEach(el=>{const v=parseInt(el.dataset.value);el.classList.toggle('active',v===t)})}
+function endGame(w){if(S.gameOver)return;S.gameOver=true;let title,sub;if(w===0){title='🛡️ Спецназ ПОБЕДИЛ!';sub='Террористы обезврежены! Шкала достигла -5.';}else{title='💀 Террорист ПОБЕДИЛ!';sub='Город захвачен! Шкала достигла +5.';}showModal(title,sub,'Игра окончена.');S.phase='result';render()}
+function showModal(title,sub,det){document.getElementById('modalTitle').textContent=title;document.getElementById('modalSub').textContent=sub;document.getElementById('modalDet').textContent=det||'';document.getElementById('modal').classList.add('show')}
+document.getElementById('modalBtn').addEventListener('click',()=>{document.getElementById('modal').classList.remove('show');if(S.gameOver)initGame()});
+
+// ===================================================================
+// 4. РАБОТА СО СБРОСОМ
+// ===================================================================
+function showDiscard(p){const pl=S.players[p];const modal=document.getElementById('discardModal');const title=document.getElementById('discardModalTitle');const content=document.getElementById('discardModalContent');title.textContent='📜 Сброс '+pl.name;content.innerHTML='';if(pl.discard.length===0){content.innerHTML='<div style="color:#6a5a4a;">Сброс пуст</div>'}else{pl.discard.forEach(id=>{const ch=findChar(id);if(!ch)return;const div=document.createElement('div');div.className='mini-card';div.innerHTML=`<div class="mc-icon">${ch.icon}</div><div class="mc-name">${ch.name}</div><div class="mc-power">⚡${ch.power}</div><div class="mc-ability">${ch.ability}</div>`;content.appendChild(div)})}modal.classList.add('show')}
+function closeDiscardModal(){document.getElementById('discardModal').classList.remove('show')}
+document.getElementById('discardModal').addEventListener('click',function(e){if(e.target===this)closeDiscardModal()});
+function selectFromDiscard(p,filter=null,title='Выберите карту'){return new Promise((resolve)=>{const pl=S.players[p];const modal=document.getElementById('selectModal');const titleEl=document.getElementById('selectModalTitle');const content=document.getElementById('selectModalContent');titleEl.textContent=title;content.innerHTML='';let available=pl.discard;if(filter)available=available.filter(id=>filter(findChar(id)));if(available.length===0){content.innerHTML='<div style="color:#6a5a4a;">Нет подходящих карт</div>';S.selectResolve=resolve;modal.classList.add('show');return}available.forEach(id=>{const ch=findChar(id);if(!ch)return;const div=document.createElement('div');div.className='mini-card';div.innerHTML=`<div class="mc-icon">${ch.icon}</div><div class="mc-name">${ch.name}</div><div class="mc-power">⚡${ch.power}</div><div class="mc-ability">${ch.ability}</div>`;div.addEventListener('click',()=>{modal.classList.remove('show');resolve(id)});content.appendChild(div)});S.selectResolve=resolve;modal.classList.add('show')})}
+function cancelSelect(){if(S.selectResolve){S.selectResolve(null);S.selectResolve=null}document.getElementById('selectModal').classList.remove('show')}
+document.getElementById('selectModal').addEventListener('click',function(e){if(e.target===this)cancelSelect()});
+document.getElementById('cameraModalBtn').addEventListener('click',()=>{document.getElementById('cameraModal').classList.remove('show')});
+
+// ===================================================================
+// 5. РЕНДЕР
+// ===================================================================
+function render(){
+    renderHeader(); renderLocation(); renderSlots(); renderHands(); renderTechHands();
+    renderFactionSelect(); renderButtons(); updateTempDisplay(); updateDeckInfo();
+    document.getElementById('discardCount1').textContent=S.players[0].discard.length;
+    document.getElementById('discardCount2').textContent=S.players[1].discard.length;
+}
+function renderHeader(){
+    document.getElementById('score1').textContent=S.players[0].score;
+    document.getElementById('score2').textContent=S.players[1].score;
+    const phases={faction_select:'📋 Выбор фракций',draft:'📋 Драфт',setup:'🔒 Расстановка',tech:'🛠️ Технологии',battle:'⚔️ Битва!',result:'📊 Результат'};
+    document.getElementById('phaseBadge').textContent=phases[S.phase]||S.phase;
+    document.getElementById('turnBadge').textContent='🎯 Ход: '+(S.players[S.current]?S.players[S.current].name:'—');
+}
+function renderLocation(){const loc=S.location;if(loc){document.getElementById('locName').textContent='📍 '+loc.name;document.getElementById('locEffect').textContent='Эффект: '+loc.effect}else{document.getElementById('locName').textContent='📍 Локация не выбрана';document.getElementById('locEffect').textContent=''}}
+function renderSlots(){
+    for(let p=0;p<2;p++){
+        const container=document.getElementById('slots'+(p+1));
+        const slots=container.querySelectorAll('.slot');
+        const player=S.players[p];
+        const isCurrent=(p===S.current), isFixed=player.fixed;
+        const isTechPhase=(S.phase==='tech'), isBattlePhase=(S.phase==='battle');
+        const battleSlotIdx = S.battleSlotIndex;
+        slots.forEach((el,idx)=>{
+            const data=player.slots[idx];
+            el.innerHTML='<span class="slot-num">'+(idx+1)+'</span>';
+            if(data){
+                const ch=findChar(data.id);
+                // В битве открываем только те слоты, индекс которых <= battleSlotIdx
+                const showOpen = (isBattlePhase && idx <= battleSlotIdx) || 
+                                 (S.phase==='setup' && isCurrent && !isFixed);
+                if(showOpen && ch){
+                    const card=document.createElement('div');
+                    card.className='char-card'+(p===1?' enemy':'');
+                    if(data.dead)card.classList.add('dead');
+                    if(data.result){const r=document.createElement('span');r.className='c-result';r.textContent=data.result==='win'?'✅':data.result==='lose'?'❌':'⚖️';card.appendChild(r)}
+                    let powerDisplay=data.currentPower!==undefined?data.currentPower:ch.power;
+                    if(data.dead)powerDisplay='💀';
+                    card.innerHTML+=`<div class="c-name">${ch.icon} ${ch.name}</div><div class="c-power">${powerDisplay}</div><div class="c-ability">${ch.ability}</div>`;
+                    el.appendChild(card);
+                }else{
+                    const card=document.createElement('div');
+                    card.className='char-card hidden-card';
+                    card.innerHTML='<span style="font-size:36px;">🂠</span><span class="c-name">???</span>';
+                    el.appendChild(card);
+                }
+            }else{
+                const empty=document.createElement('span');
+                empty.className='empty-msg'; empty.textContent='⬜';
+                el.appendChild(empty);
+            }
+            if(S.phase==='setup' && isCurrent && !isFixed)el.classList.add('highlight');
+            else el.classList.remove('highlight');
+            el.classList.remove('tech-target','tech-target-allowed');
+            if(S.phase==='tech' && S.techWaitingForTarget && data){
+                const targetType=S.techTargetType;
+                if(targetType==='ally' && p===S.techCurrentPlayer)el.classList.add('tech-target-allowed');
+                else if(targetType==='enemy' && p!==S.techCurrentPlayer)el.classList.add('tech-target-allowed');
+                else if(targetType==='swapAlly' && p===S.techCurrentPlayer)el.classList.add('tech-target-allowed');
+                else if(targetType==='swapEnemy' && p!==S.techCurrentPlayer)el.classList.add('tech-target-allowed');
+                else if(targetType==='camera' && p!==S.techCurrentPlayer)el.classList.add('tech-target-allowed');
+            }
+        });
+    }
+}
+function renderHands(){
+    // Убираем показ чужих карт — показываем только свои
+    for(let p=0;p<2;p++){
+        const hand=document.getElementById('hand'+(p+1));
+        hand.innerHTML='';
+        const player=S.players[p];
+        const isCurrent=(p===S.current), isFixed=player.fixed;
+        if(S.phase==='setup' || S.phase==='tech' || S.phase==='draft'){
+            const sep=document.createElement('div');
+            sep.style.cssText='width:100%; text-align:center; color:#4a3a2a; font-size:12px; margin:4px 0; border-top:1px solid #2a1a10; padding-top:4px;';
+            sep.textContent='🛡️ Ваши карты:';
+            hand.appendChild(sep);
+            if(isFixed){
+                if(player.fixedChars && player.fixedChars.length>0){
+                    const shuffled=shuffle([...player.fixedChars]);
+                    shuffled.forEach(id=>{const ch=findChar(id);if(!ch)return;const el=document.createElement('div');el.className='hand-char fixed';el.style.cursor='default';el.innerHTML=`<div class="h-icon">${ch.icon}</div><div class="h-name">${ch.name}</div><div class="h-power">⚡${ch.power}</div><div class="h-ability">${ch.ability}</div>`;hand.appendChild(el)});
+                }else{const empty=document.createElement('span');empty.style.cssText='color:#3a2a1a;font-size:13px;';empty.textContent='🔒 Расстановка зафиксирована';hand.appendChild(empty)}
+            }else{
+                if(isCurrent){
+                    if(player.hand.length===0){const empty=document.createElement('span');empty.style.cssText='color:#3a2a1a;font-size:13px;';empty.textContent='🚫 Нет персонажей в руке';hand.appendChild(empty)}
+                    else{
+                        player.hand.forEach(id=>{const ch=findChar(id);if(!ch)return;const el=document.createElement('div');el.className='hand-char interactive';el.draggable=true;el.addEventListener('dragstart',(e)=>{e.dataTransfer.setData('text/plain',id)});el.addEventListener('click',()=>{if(S.phase==='setup' && p===S.current && !player.fixed){const emptyIdx=player.slots.findIndex(s=>s===null);if(emptyIdx!==-1)placeChar(p,emptyIdx,id);else log('⚠️ Все слоты заняты!')}});el.innerHTML=`<div class="h-icon">${ch.icon}</div><div class="h-name">${ch.name}</div><div class="h-power">⚡${ch.power}</div><div class="h-ability">${ch.ability}</div>`;hand.appendChild(el)})
+                    }
+                }else{const empty=document.createElement('span');empty.style.cssText='color:#3a2a1a;font-size:13px;';empty.textContent='⏳ Ожидание хода...';hand.appendChild(empty)}
+            }
+        }else{
+            hand.innerHTML='<span style="color:#3a2a1a;font-size:13px;">—</span>';
+        }
+    }
+}
+function renderTechHands(){
+    for(let p=0;p<2;p++){
+        const container=document.getElementById('techHand'+(p+1));
+        container.innerHTML='';
+        const player=S.players[p];
+        const isCurrentTech=(S.phase==='tech' && S.techCurrentPlayer===p);
+        const canAct=isCurrentTech && !S.techUsedThisTurn && !S.techSkipped;
+        if(player.techHand.length===0){const empty=document.createElement('span');empty.style.cssText='color:#3a2a1a;font-size:13px;';empty.textContent='🚫 Нет технологий';container.appendChild(empty)}
+        else{
+            player.techHand.forEach((tech,idx)=>{const el=document.createElement('div');el.className='tech-card';if(canAct){el.style.cursor='pointer';el.addEventListener('click',()=>{selectTechCard(p,idx)})}else{el.style.cursor='default';el.classList.add('disabled')}if(S.techSelectedCard && S.techSelectedCard.player===p && S.techSelectedCard.index===idx)el.classList.add('selected');el.innerHTML=`<div class="tech-name">${tech.name}</div><div class="tech-desc">${tech.desc}</div>`;container.appendChild(el)})
+        }
+    }
+}
+function renderFactionSelect(){
+    if(S.phase!=='faction_select'){document.getElementById('factionSelectArea').style.display='none';document.getElementById('gameActions').style.display='flex';return}
+    document.getElementById('factionSelectArea').style.display='block';document.getElementById('gameActions').style.display='none';
+    const currentPlayer=S.players[S.current];
+    for(let p=0;p<2;p++){
+        const container=document.getElementById('factionSelect'+(p+1));
+        container.innerHTML='';
+        const player=S.players[p];
+        const selected=player.factionKeys||[];
+        const isActive=(p===S.current);
+        FACTION_KEYS.forEach(key=>{
+            const f=FACTIONS[key];
+            const alreadyTaken=(S.players[0].factionKeys && S.players[0].factionKeys.includes(key)) || (S.players[1].factionKeys && S.players[1].factionKeys.includes(key));
+            const isSelected=selected.includes(key);
+            const el=document.createElement('div');
+            el.className='faction-card'+(isSelected?' selected':'')+(alreadyTaken && !isSelected?' disabled':'');
+            el.innerHTML=`<div class="f-icon">${f.icon}</div><div class="f-name">${f.name}</div><div class="f-desc">${f.desc}</div>${isActive && !alreadyTaken?'<div class="f-current" style="color:#e8c87a;">👆 Выбрать</div>':''}${isSelected?'<div class="f-current" style="color:#7fc87a;">✅ Выбрано</div>':''}${alreadyTaken && !isSelected?'<div class="f-current" style="color:#6a4a3a;">❌ Занято</div>':''}`;
+            if(!alreadyTaken || isSelected){
+                el.addEventListener('click',()=>{
+                    if(S.phase!=='faction_select')return;
+                    if(p!==S.current){log('⚠️ Сейчас ход '+S.players[S.current].name);return}
+                    if(selected.length>=2){log('⚠️ Вы уже выбрали 2 фракции!');return}
+                    selected.push(key); player.factionKeys=selected;
+                    if(selected.length===2){const other=S.players[1-p];if(other.factionKeys && other.factionKeys.length===2){}else{S.current=1-p;log('🔄 Теперь выбирает '+S.players[S.current].name)}}
+                    render();
+                });
+            }
+            container.appendChild(el);
+        });
+    }
+    const btn=document.getElementById('btnConfirmFactions');
+    const p1ok=S.players[0].factionKeys && S.players[0].factionKeys.length===2;
+    const p2ok=S.players[1].factionKeys && S.players[1].factionKeys.length===2;
+    btn.disabled=!(p1ok && p2ok);
+    btn.textContent=(p1ok && p2ok)?'✅ Подтвердить выбор':'⏳ Ожидание выбора...';
+}
+function renderButtons(){
+    const btnConfirm=document.getElementById('btnConfirmSetup');
+    const btnSkip=document.getElementById('btnSkipTech');
+    const btnContinue=document.getElementById('btnContinue');
+    const btnReset=document.getElementById('btnReset');
+    if(S.phase==='setup'){
+        btnConfirm.style.display='inline-block';
+        const player=S.players[S.current];
+        const allFilled=player.slots.every(s=>s!==null);
+        const isFixed=player.fixed;
+        btnConfirm.disabled=!allFilled || isFixed;
+        btnConfirm.textContent=isFixed?'✅ Расстановка зафиксирована':'🔒 Зафиксировать расстановку';
+    }else btnConfirm.style.display='none';
+    if(S.phase==='tech'){btnSkip.style.display='inline-block';btnSkip.disabled=S.techUsedThisTurn || S.techSkipped;btnSkip.textContent=S.techSkipped?'⏭️ Ход пропущен':'⏭️ Пропустить ход'}else btnSkip.style.display='none';
+    if(S.phase==='battle' && S.waitingForContinue){btnContinue.classList.add('show');btnContinue.disabled=false}else btnContinue.classList.remove('show');
+    btnReset.textContent=S.gameOver?'🔄 Новая игра':'🔄 Сброс раунда';
+}
+function updateDeckInfo(){
+    const p1=S.players[0], p2=S.players[1];
+    document.getElementById('deckInfo1').textContent='📦 Колода: '+p1.deck.length+' | Сброс: '+p1.discard.length;
+    document.getElementById('deckInfo2').textContent='📦 Колода: '+p2.deck.length+' | Сброс: '+p2.discard.length;
+}
+
+// ===================================================================
+// 6. ЛОГИКА ИГРЫ
+// ===================================================================
+function buildDeck(p){const keys=S.players[p].factionKeys;let d=[];for(let k of keys)for(let c of FACTIONS[k].cards)d.push(c.id);return shuffle(d)}
+function drawUpTo(p,target=5){const player=S.players[p];while(player.hand.length<target){if(player.deck.length===0){if(player.discard.length===0)break;player.deck=shuffle([...player.discard]);player.discard=[];log('🔄 '+player.name+' перетасовал сброс в колоду.')}const card=player.deck.pop();if(card)player.hand.push(card)}}
+function initGame(){
+    for(let p of [0,1]){
+        S.players[p].score=0; S.players[p].factionKeys=[]; S.players[p].hand=[]; S.players[p].slots=[null,null,null,null,null];
+        S.players[p].fixed=false; S.players[p].fixedChars=[]; S.players[p].techHand=[]; S.players[p].deck=[]; S.players[p].discard=[];
+    }
+    S.techDeck=buildTechDeck(); S.techDiscard=[]; S.phase='faction_select'; S.round=1; S.gameOver=false; S.isAnimating=false; S.draftDone=false;
+    S.temperature=0; S.balance=0; S.location=randLoc(); S.waitingForContinue=false; S.continueResolve=null; S.factionSelectionDone=false; S.current=0;
+    S.battleSlotIndex = -1;
+    document.getElementById('battleLog').innerHTML='';
+    log('📜 Новая игра! Спецназ выбирает первую фракцию.');
+    render();
+}
+function confirmFactions(){
+    if(S.phase!=='faction_select')return;
+    const p1=S.players[0], p2=S.players[1];
+    if(!p1.factionKeys || p1.factionKeys.length!==2)return;
+    if(!p2.factionKeys || p2.factionKeys.length!==2)return;
+    p1.deck=buildDeck(0); p2.deck=buildDeck(1);
+    p1.discard=[]; p2.discard=[];
+    drawUpTo(0,5); drawUpTo(1,5);
+    S.factionSelectionDone=true;
+    S.phase='setup'; S.current=0;
+    S.players[0].fixed=false; S.players[1].fixed=false;
+    log('🔒 Расстановка! Спецназ расставляет персонажей.');
+    render();
+}
+function placeChar(p,slot,charId){
+    if(S.phase!=='setup')return;
+    const player=S.players[p];
+    if(p!==S.current)return;
+    if(player.fixed)return;
+    if(!player.hand.includes(charId))return;
+    if(player.slots[slot]!==null)return;
+    player.hand=player.hand.filter(id=>id!==charId);
+    player.slots[slot]={id:charId, dead:false};
+    const ch=findChar(charId);
+    log('🔒 '+player.name+' поставил '+ch.icon+' '+ch.name+' в слот '+(slot+1));
+    render();
+}
+function confirmSetup(){
+    if(S.phase!=='setup')return;
+    const player=S.players[S.current];
+    if(player.fixed)return;
+    if(!player.slots.every(s=>s!==null)){log('⚠️ Заполните все 5 слотов!');return}
+    player.fixedChars=player.slots.map(s=>s?s.id:null).filter(id=>id!==null);
+    shuffle(player.fixedChars);
+    player.fixed=true;
+    log('🔒 '+player.name+' зафиксировал расстановку.');
+    if(S.players.every(p=>p.fixed===true)){
+        S.phase='tech';
+        S.techCurrentPlayer=0;
+        S.techSelectedCard=null;
+        S.techWaitingForTarget=false;
+        S.techUsedThisTurn=false; S.techSkipped=false;
+        log('🛠️ Фаза технологий! Игроки по очереди применяют карты.');
+        render();
+        return;
+    }
+    S.current=S.current===0?1:0;
+    log('🔒 Теперь расставляет '+S.players[S.current].name);
+    render();
+}
+
+// ===================================================================
+// 7. ТЕХНОЛОГИИ
+// ===================================================================
+function selectTechCard(p,idx){
+    if(S.phase!=='tech')return;
+    if(S.techCurrentPlayer!==p)return;
+    if(S.techUsedThisTurn)return;
+    if(S.techSkipped){log('⚠️ Вы уже пропустили ход в этом раунде.');return}
+    const card=S.players[p].techHand[idx];
+    if(!card)return;
+    S.techSelectedCard={player:p, index:idx};
+    const type=card.type;
+    switch(type){
+        case 'hack': S.techTargetType='swapEnemy'; S.techTargetCount=2; S.techTargets=[]; S.techWaitingForTarget=true; log('🛠️ Выберите двух врагов для обмена (клик на слоты).'); break;
+        case 'regroup': S.techTargetType='swapAlly'; S.techTargetCount=2; S.techTargets=[]; S.techWaitingForTarget=true; log('🛠️ Выберите двух своих персонажей для обмена.'); break;
+        case 'camera': S.techTargetType='camera'; S.techTargetCount=2; S.techTargets=[]; S.techWaitingForTarget=true; log('🛠️ Выберите двух врагов для просмотра.'); break;
+        case 'inject': S.techTargetType='ally'; S.techTargetCount=1; S.techTargets=[]; S.techWaitingForTarget=true; log('🛠️ Выберите своего персонажа для инъекции (+3 силы).'); break;
+        case 'drone': S.techTargetType='enemy'; S.techTargetCount=1; S.techTargets=[]; S.techWaitingForTarget=true; log('🛠️ Выберите врага для дрона-камикадзе (если сила >=3, снять 3).'); break;
+        default: break;
+    }
+    render();
+}
+function handleTechSlotClick(p,slot){
+    if(!S.techWaitingForTarget)return;
+    const targetPlayer=(S.techTargetType==='ally' || S.techTargetType==='swapAlly')?S.techCurrentPlayer:1-S.techCurrentPlayer;
+    if(p!==targetPlayer){log('⚠️ Выберите правильного игрока.');return}
+    const slotData=S.players[p].slots[slot];
+    if(!slotData){log('⚠️ В этом слоте нет персонажа.');return}
+    if(S.techTargets.includes(slot)){S.techTargets=S.techTargets.filter(s=>s!==slot);render();return}
+    if(S.techTargets.length>=S.techTargetCount){log('⚠️ Вы уже выбрали нужное количество.');return}
+    S.techTargets.push(slot);
+    if(S.techTargets.length===S.techTargetCount)applyTechEffect();
+    render();
+}
+function applyTechEffect(){
+    const card=S.players[S.techCurrentPlayer].techHand[S.techSelectedCard.index];
+    const targets=S.techTargets;
+    const p=S.techCurrentPlayer, ep=1-p;
+    const player=S.players[p], enemy=S.players[ep];
+    switch(card.type){
+        case 'hack':
+            if(targets.length===2){
+                const s1=enemy.slots[targets[0]], s2=enemy.slots[targets[1]];
+                if(s1 && s2){const tmp=enemy.slots[targets[0]];enemy.slots[targets[0]]=enemy.slots[targets[1]];enemy.slots[targets[1]]=tmp;log('🔄 '+player.name+' поменял врагов в слотах '+(targets[0]+1)+' и '+(targets[1]+1)+' местами.')}
+            }
+            break;
+        case 'regroup':
+            if(targets.length===2){
+                const s1=player.slots[targets[0]], s2=player.slots[targets[1]];
+                if(s1 && s2){const tmp=player.slots[targets[0]];player.slots[targets[0]]=player.slots[targets[1]];player.slots[targets[1]]=tmp;log('🔄 '+player.name+' перегруппировал своих в слотах '+(targets[0]+1)+' и '+(targets[1]+1)+'.')}
+            }
+            break;
+        case 'camera':
+            if(targets.length===2){
+                let msg='📷 '+player.name+' видит врагов в слотах '+targets.map(i=>i+1).join(', ')+': ';
+                let info='';
+                targets.forEach(i=>{const slot=enemy.slots[i];if(slot){const ch=findChar(slot.id);const power=slot.currentPower!==undefined?slot.currentPower:ch.power;msg+=ch.name+' (сила '+power+'), ';info+=`<div>🔹 Слот ${i+1}: ${ch.icon} ${ch.name} (⚡${power}) — ${ch.ability}</div>`}});
+                log(msg.slice(0,-2));
+                document.getElementById('cameraModalTitle').textContent='📷 Видео камера';
+                document.getElementById('cameraModalContent').innerHTML=info;
+                document.getElementById('cameraModal').classList.add('show');
+            }
+            break;
+        case 'inject':
+            if(targets.length===1){const slot=player.slots[targets[0]];if(slot){slot.currentPower=(slot.currentPower||findChar(slot.id).power)+3;log('💉 '+player.name+' сделал инъекцию персонажу в слоте '+(targets[0]+1)+' (+3 силы).')}}
+            break;
+        case 'drone':
+            if(targets.length===1){const slot=enemy.slots[targets[0]];if(slot){const power=slot.currentPower!==undefined?slot.currentPower:findChar(slot.id).power;if(power>=3){slot.currentPower=power-3;log('✈️ '+player.name+' запустил дрон на врага в слоте '+(targets[0]+1)+' (сила -3).')}else log('💨 Дрон пролетел мимо — сила врага меньше 3.')}}
+            break;
+        default: break;
+    }
+    discardTech(p, S.techSelectedCard.index);
+    S.techSelectedCard=null; S.techWaitingForTarget=false; S.techTargets=[]; S.techUsedThisTurn=true;
+    if(S.players[p].techHand.length===0)log('🛠️ У '+S.players[p].name+' закончились технологии.');
+    if(S.techUsedThisTurn){
+        const next=S.techCurrentPlayer===0?1:0;
+        if(S.players[next].techHand.length===0){log('🛠️ У '+S.players[next].name+' нет технологий. Фаза технологий завершена.');startBattle();return}
+        else{S.techCurrentPlayer=next;S.techUsedThisTurn=false;S.techSkipped=false;log('🛠️ Теперь ход '+S.players[next].name)}
+    }
+    render();
+}
+function skipTechTurn(){
+    if(S.phase!=='tech')return;
+    const player=S.players[S.techCurrentPlayer];
+    if(S.techUsedThisTurn){log('⚠️ Вы уже использовали карту в этом ходу.');return}
+    if(S.techSkipped){log('⚠️ Вы уже пропустили ход.');return}
+    S.techSkipped=true; S.techUsedThisTurn=true;
+    log('⏭️ '+player.name+' пропускает ход технологий. Карты сохранены.');
+    const next=S.techCurrentPlayer===0?1:0;
+    if(S.players[next].techHand.length===0){log('🛠️ У '+S.players[next].name+' нет технологий. Фаза технологий завершена.');startBattle();return}
+    else{S.techCurrentPlayer=next;S.techUsedThisTurn=false;S.techSkipped=false;log('🛠️ Теперь ход '+S.players[next].name)}
+    render();
+}
+
+// ===================================================================
+// 8. БИТВА (пошаговое вскрытие, исправлен Проходческий Монстр)
+// ===================================================================
+function waitForContinue(){return new Promise((resolve)=>{S.waitingForContinue=true;S.continueResolve=resolve;render()})}
+document.getElementById('btnContinue').addEventListener('click',()=>{if(S.continueResolve && S.waitingForContinue){const r=S.continueResolve;S.waitingForContinue=false;S.continueResolve=null;render();r()}});
+
+async function startBattle(){
+    if(S.isAnimating)return;
+    S.isAnimating=true; S.phase='battle'; S.battleSlotIndex = -1; render();
+
+    const p1=S.players[0], p2=S.players[1], loc=S.location;
+    // Инициализация слотов базовой силой
+    for(let p of [p1,p2]) for(let i=0;i<5;i++) if(p.slots[i]){const ch=findChar(p.slots[i].id);p.slots[i].currentPower=ch.power;p.slots[i].basePower=ch.power;p.slots[i].dead=false;p.slots[i].result=null;p.slots[i].extraFlags={};p.slots[i].blocked=false}
+    // Применяем локацию (модификаторы)
+    for(let i=0;i<5;i++){const mod=loc.mods[i];if(mod)for(let p of [p1,p2]){if(p.slots[i]){if(mod==='swap'){const mirror=4-i;if(p.slots[mirror]){const tmp=p.slots[i].currentPower;p.slots[i].currentPower=p.slots[mirror].currentPower;p.slots[mirror].currentPower=tmp}}else if(mod==='triple')p.slots[i].currentPower*=3;else if(mod==='reverse')p.slots[i].reverse=true;else p.slots[i].currentPower+=mod}}}
+    
+    let drawOccurred=false; let p1Alive=0,p2Alive=0;
+
+    for(let i=0;i<5;i++){
+        S.battleSlotIndex = i; // открываем текущий слот и все предыдущие
+        render(); // показываем открытым этот слот
+        const slot1=p1.slots[i], slot2=p2.slots[i];
+        let power1=slot1?slot1.currentPower:-999, power2=slot2?slot2.currentPower:-999;
+
+        // Блокировка способностей (Глушитель f6_2)
+        if(slot1 && findChar(slot1.id).id==='f6_2' && slot2)slot2.blocked=true;
+        if(slot2 && findChar(slot2.id).id==='f6_2' && slot1)slot1.blocked=true;
+
+        // ---- Способности до боя ----
+        if(slot1 && !slot1.blocked){
+            const ch=findChar(slot1.id);
+            if(ch.id==='f1_5' && i !== 4) power1 = 1; // Проходческий Монстр: проверяем текущий слот
+            if(ch.id==='f2_1') power1 += Math.abs(S.temperature);
+            if(ch.id==='f2_3' && S.temperature===0) power1 *= 3;
+            if(ch.id==='f2_5' && S.temperature===0) power1 = 1;
+            if(ch.id==='f3_3') power1 += Math.min(p1.discard.length,4);
+            if(ch.id==='f5_5') power1 = Math.min(p1.discard.length,5);
+            if(ch.id==='f5_1') power1 += (S.techDiscard.length + p1.techHand.length + p2.techHand.length);
+            if(ch.id==='f5_4' && p1.discard.length>0){ const removed=p1.discard.pop(); power1=5; log('🏋️ Спецназ сжёг '+findChar(removed).name) }
+            if(ch.id==='f5_3' && p1.discard.length>=3 && slot2) power2 -= 2;
+        }
+        if(slot2 && !slot2.blocked){
+            const ch=findChar(slot2.id);
+            if(ch.id==='f1_5' && i !== 4) power2 = 1; // Проходческий Монстр
+            if(ch.id==='f2_1') power2 += Math.abs(S.temperature);
+            if(ch.id==='f2_3' && S.temperature===0) power2 *= 3;
+            if(ch.id==='f2_5' && S.temperature===0) power2 = 1;
+            if(ch.id==='f3_3') power2 += Math.min(p2.discard.length,4);
+            if(ch.id==='f5_5') power2 = Math.min(p2.discard.length,5);
+            if(ch.id==='f5_1') power2 += (S.techDiscard.length + p1.techHand.length + p2.techHand.length);
+            if(ch.id==='f5_4' && p2.discard.length>0){ const removed=p2.discard.pop(); power2=5; log('🏋️ Террорист сжёг '+findChar(removed).name) }
+            if(ch.id==='f5_3' && p2.discard.length>=3 && slot1) power1 -= 2;
+        }
+
+        // ---- Зависимости от предыдущих слотов ----
+        if(i>0){
+            const left1=p1.slots[i-1], left2=p2.slots[i-1];
+            if(left1 && left1.result==='lose' && findChar(left1.id).id==='f3_4' && slot1) power1 -= 2;
+            if(left2 && left2.result==='lose' && findChar(left2.id).id==='f3_4' && slot2) power2 -= 2;
+            if(left1 && left1.result==='win' && findChar(left1.id).id==='f4_5' && slot1) power1 -= 2;
+            if(left2 && left2.result==='win' && findChar(left2.id).id==='f4_5' && slot2) power2 -= 2;
+            if(slot1 && !slot1.blocked && findChar(slot1.id).id==='f1_2' && left1 && left1.result==='win') power1 += left1.currentPower;
+            if(slot2 && !slot2.blocked && findChar(slot2.id).id==='f1_2' && left2 && left2.result==='win') power2 += left2.currentPower;
+            if(slot1 && !slot1.blocked && findChar(slot1.id).id==='f6_3' && left1 && left1.result==='draw') power1 += 2;
+            if(slot2 && !slot2.blocked && findChar(slot2.id).id==='f6_3' && left2 && left2.result==='draw') power2 += 2;
+            let aw1=0,aw2=0; for(let j=0;j<i;j++){if(p1.slots[j] && p1.slots[j].result==='win')aw1++;if(p2.slots[j] && p2.slots[j].result==='win')aw2++}
+            if(slot1 && !slot1.blocked && findChar(slot1.id).id==='f2_2' && slot2) power2 -= aw1;
+            if(slot2 && !slot2.blocked && findChar(slot2.id).id==='f2_2' && slot1) power1 -= aw2;
+            if(slot1 && !slot1.blocked && findChar(slot1.id).id==='f6_4'){let eo=0,ao=0;for(let j=0;j<i;j++){if(p2.slots[j])eo+=p2.slots[j].currentPower||0;if(p1.slots[j])ao+=p1.slots[j].currentPower||0} power1 = (eo-ao)}
+            if(slot2 && !slot2.blocked && findChar(slot2.id).id==='f6_4'){let eo=0,ao=0;for(let j=0;j<i;j++){if(p1.slots[j])eo+=p1.slots[j].currentPower||0;if(p2.slots[j])ao+=p2.slots[j].currentPower||0} power2 = (eo-ao)}
+        }
+        // Хирург-реаниматолог
+        if(slot1 && !slot1.blocked && findChar(slot1.id).id==='f4_3' && p1.discard.length>0){
+            const selected=await selectFromDiscard(0,null,'Выберите погибшего для Хирурга-реаниматолога');
+            if(selected){const ch=findChar(selected);if(ch){power1+=ch.power;log('🔬 Спецназ выбрал '+ch.name+' (+'+ch.power+' силы)')}}else log('🔬 Хирург-реаниматолог не получил бонуса (отмена)')
+        }
+        if(slot2 && !slot2.blocked && findChar(slot2.id).id==='f4_3' && p2.discard.length>0){
+            const selected=await selectFromDiscard(1,null,'Выберите погибшего для Хирурга-реаниматолога');
+            if(selected){const ch=findChar(selected);if(ch){power2+=ch.power;log('🔬 Террорист выбрал '+ch.name+' (+'+ch.power+' силы)')}}else log('🔬 Хирург-реаниматолог не получил бонуса (отмена)')
+        }
+        // Попарные
+        if(slot1 && !slot1.blocked && findChar(slot1.id).id==='f3_2' && power2%2===0 && power2!==-999) power1 *= 2;
+        if(slot2 && !slot2.blocked && findChar(slot2.id).id==='f3_2' && power1%2===0 && power1!==-999) power2 *= 2;
+
+        // ---- Определение победителя ----
+        let winner=null, isDraw=false;
+        if(!slot1 && !slot2){/*пусто*/}
+        else if(!slot1) winner=2;
+        else if(!slot2) winner=1;
+        else{
+            if(slot1.reverse || slot2.reverse){
+                if(power1 < power2) winner=1; else if(power1 > power2) winner=2; else{ winner='draw'; isDraw=true }
+            }else{
+                if(power1 > power2) winner=1; else if(power2 > power1) winner=2; else{ winner='draw'; isDraw=true }
+            }
+            if(slot1 && !slot1.blocked && findChar(slot1.id).id==='f3_5' && power2===1) winner=2;
+            if(slot2 && !slot2.blocked && findChar(slot2.id).id==='f3_5' && power1===1) winner=1;
+            if(slot1 && !slot1.blocked && findChar(slot1.id).id==='f1_1' && winner===2){ winner='draw'; isDraw=true }
+            if(slot2 && !slot2.blocked && findChar(slot2.id).id==='f1_1' && winner===1){ winner='draw'; isDraw=true }
+        }
+        // Анимация
+        const el1=document.querySelector('#slots1 .slot[data-slot="'+i+'"]'), el2=document.querySelector('#slots2 .slot[data-slot="'+i+'"]');
+        if(el1)el1.classList.add('battle-anim'); if(el2)el2.classList.add('battle-anim');
+        if(winner===1){
+            if(slot1){ slot1.result='win'; slot1.dead=false; p1Alive++ }
+            if(slot2){ slot2.result='lose'; slot2.dead=true; p2.discard.push(slot2.id) }
+            if(el1)el1.classList.add('flash-win'); if(el2)el2.classList.add('flash-lose');
+            log('⚔️ Слот '+(i+1)+': '+(slot1?findChar(slot1.id).name:'пусто')+' ✅ побеждает '+(slot2?findChar(slot2.id).name:'пусто'));
+            setTemperature(S.temperature-1);
+        }else if(winner===2){
+            if(slot1){ slot1.result='lose'; slot1.dead=true; p1.discard.push(slot1.id) }
+            if(slot2){ slot2.result='win'; slot2.dead=false; p2Alive++ }
+            if(el1)el1.classList.add('flash-lose'); if(el2)el2.classList.add('flash-win');
+            log('⚔️ Слот '+(i+1)+': '+(slot2?findChar(slot2.id).name:'пусто')+' ✅ побеждает '+(slot1?findChar(slot1.id).name:'пусто'));
+            setTemperature(S.temperature+1);
+        }else if(winner==='draw'){
+            if(slot1){ slot1.result='draw'; slot1.dead=false; p1Alive++ }
+            if(slot2){ slot2.result='draw'; slot2.dead=false; p2Alive++ }
+            if(el1)el1.classList.add('flash-win'); if(el2)el2.classList.add('flash-win');
+            log('⚖️ Слот '+(i+1)+': Ничья! Оба выживают.');
+            drawOccurred=true;
+            if(slot1 && findChar(slot1.id).id==='f1_1'){
+                if(p1.deck.length>0){ const d=p1.deck.pop(); p1.discard.push(d) } else if(p1.discard.length>0){ p1.deck=shuffle([...p1.discard]); p1.discard=[] }
+            }
+            if(slot2 && findChar(slot2.id).id==='f1_1'){
+                if(p2.deck.length>0){ const d=p2.deck.pop(); p2.discard.push(d) } else if(p2.discard.length>0){ p2.deck=shuffle([...p2.discard]); p2.discard=[] }
+            }
+        }else{ log('⚔️ Слот '+(i+1)+': оба пусты') }
+        if(slot1)slot1.currentPower=power1; if(slot2)slot2.currentPower=power2;
+        render();
+        await waitForContinue();
+        if(el1)el1.classList.remove('battle-anim','flash-win','flash-lose');
+        if(el2)el2.classList.remove('battle-anim','flash-win','flash-lose');
+    }
+
+    // ---- После битвы ----
+    // Главврач базы
+    for(let p of [p1,p2]){
+        for(let i=0;i<5;i++){
+            const slot=p.slots[i];
+            if(!slot)continue;
+            const ch=findChar(slot.id);
+            if(!ch)continue;
+            if(ch.id==='f4_4' && slot.result==='win' && p.discard.length>0){
+                const selected=await selectFromDiscard(p.id,null,'Выберите карту для возврата в руку');
+                if(selected){ const idx=p.discard.indexOf(selected); if(idx!==-1){ p.discard.splice(idx,1); p.hand.push(selected); log('👨‍⚕️ '+p.name+' вернул '+findChar(selected).name+' из сброса в руку.') } } else log('👨‍⚕️ Главврач не вернул карту (отмена)')
+            }
+        }
+    }
+
+    // Прочие послебоевые способности
+    for(let p of [p1,p2]){
+        for(let i=0;i<5;i++){
+            const slot=p.slots[i];
+            if(!slot)continue;
+            const ch=findChar(slot.id);
+            if(!ch)continue;
+            if(ch.id==='f1_3'){
+                if(slot.result==='win') giveTechCard(p.id);
+                else if(slot.result==='lose'){
+                    for(let k=0;k<2;k++){ if(p.deck.length>0){ const d=p.deck.pop(); p.discard.push(d) } else if(p.discard.length>0){ p.deck=shuffle([...p.discard]); p.discard=[] } }
+                    log('⚙️ '+p.name+' сбросил 2 верхние карты колоды.');
+                }
+            }
+            if(ch.id==='f1_5' && slot.result==='win' && p.discard.length>0){
+                const selected=await selectFromDiscard(p.id,null,'Выберите карту для замешивания в колоду');
+                if(selected){ const idx=p.discard.indexOf(selected); if(idx!==-1){ p.discard.splice(idx,1); p.deck.push(selected); p.deck=shuffle(p.deck); log('🐲 '+p.name+' замешал '+findChar(selected).name+' в колоду.') } }
+            }
+            if(ch.id==='f4_1' && (slot.result==='win' || slot.result==='draw')){
+                for(let ni of [i-1,i+1]){
+                    if(ni>=0 && ni<5 && p.slots[ni] && p.slots[ni].dead){
+                        const nid=p.slots[ni].id;
+                        const idx=p.discard.indexOf(nid);
+                        if(idx!==-1){ p.discard.splice(idx,1); p.deck.push(nid); p.deck=shuffle(p.deck); log('🩹 '+p.name+' замешал погибшего '+findChar(nid).name+' в колоду (Санитар).') }
+                    }
+                }
+            }
+            if(ch.id==='f2_4' && slot.result==='win'){
+                if(p.id===0) setTemperature(S.temperature-1); else setTemperature(S.temperature+1);
+                log('🔥 '+p.name+' активировал Термо-излучатель, шкала сдвинута.');
+            }
+            if(ch.id==='f5_2' && slot.result==='win'){
+                const enemy=(p===p1)?p2:p1;
+                if(S.techDiscard.length>0){ const tech=S.techDiscard.pop(); p.techHand.push(tech); log('🧵 '+p.name+' взял технологию '+tech.name+' из сброса врага.') }
+            }
+            if(ch.id==='f6_1' && slot.result==='win'){
+                const enemy=(p===p1)?p2:p1;
+                let targets=[]; for(let j=0;j<5;j++){ if(enemy.slots[j] && !enemy.slots[j].dead) targets.push(j) }
+                if(targets.length>0){ const idx=targets[Math.floor(Math.random()*targets.length)]; const card=findChar(enemy.slots[idx].id); enemy.slots[idx].dead=true; enemy.slots[idx].result='lose'; log('🔭 '+p.name+' заставил сбросить '+card.name+' из слота '+(idx+1)); enemy.discard.push(enemy.slots[idx].id); enemy.slots[idx]=null }
+            }
+            if(ch.id==='f6_5' && slot.result==='win'){
+                if(p.techHand.length>0){ const removed=p.techHand.pop(); log('🚧 '+p.name+' уничтожил технологию '+removed.name) }
+            }
+        }
+    }
+
+    if(drawOccurred){ giveTechCard(0); giveTechCard(1) }
+    if(loc.techReward){ giveTechCard(0); giveTechCard(1) }
+
+    // Возврат выживших
+    for(let p of [p1,p2]){
+        let survivors=[];
+        for(let i=0;i<5;i++){ const slot=p.slots[i]; if(slot && !slot.dead) survivors.push(slot.id) }
+        p.hand.push(...survivors);
+        p.slots=[null,null,null,null,null]; p.fixed=false; p.fixedChars=[];
+    }
+
+    // Подсчёт очков
+    if(p1Alive>p2Alive){ S.players[0].score++; log('🏆 '+S.players[0].name+' выиграл раунд!','win') }
+    else if(p2Alive>p1Alive){ S.players[1].score++; log('🏆 '+S.players[1].name+' выиграл раунд!','win') }
+    else{
+        let sum1=0,sum2=0;
+        for(let i=0;i<5;i++){ if(p1.slots[i] && !p1.slots[i].dead) sum1+=p1.slots[i].currentPower||0; if(p2.slots[i] && !p2.slots[i].dead) sum2+=p2.slots[i].currentPower||0 }
+        if(sum1>sum2){ S.players[0].score++; log('🏆 '+S.players[0].name+' выиграл по сумме сил!','win') }
+        else if(sum2>sum1){ S.players[1].score++; log('🏆 '+S.players[1].name+' выиграл по сумме сил!','win') }
+        else log('⚖️ Полная ничья раунда!')
+    }
+    S.phase='result'; render();
+    if(!S.gameOver){
+        setTimeout(()=>{
+            if(!S.gameOver){
+                drawUpTo(0,5); drawUpTo(1,5);
+                S.round++; S.phase='setup'; S.current=0;
+                S.players[0].fixed=false; S.players[1].fixed=false;
+                S.location=randLoc();
+                S.battleSlotIndex = -1;
+                log('🔄 Раунд '+S.round+'! Новая локация: '+S.location.name+' — '+S.location.effect);
+                log('🔒 Расстановка! Спецназ расставляет персонажей.');
+                render();
+            }
+        },1500);
+    }
+    S.isAnimating=false;
+}
+
+// ===================================================================
+// 9. ОБРАБОТЧИКИ СОБЫТИЙ
+// ===================================================================
+document.querySelectorAll('.temp-mark').forEach(el=>{el.addEventListener('click',()=>{const v=parseInt(el.dataset.value);setTemperature(v);log('🌡️ Температура установлена на '+v+'°');render()})});
+document.addEventListener('click',(e)=>{
+    const slot=e.target.closest('.slot'); if(!slot)return;
+    const p=parseInt(slot.dataset.player), idx=parseInt(slot.dataset.slot);
+    if(S.phase==='setup'){
+        const player=S.players[p];
+        if(p===S.current && !player.fixed){
+            if(player.slots[idx]!==null){const data=player.slots[idx];if(data && !data.dead){player.hand.push(data.id);player.slots[idx]=null;log('🔁 '+player.name+' убрал персонажа из слота '+(idx+1));render()}return}
+            if(player.hand.length>0)placeChar(p,idx,player.hand[0]);
+            else log('⚠️ У вас нет персонажей в руке');
+        }
+    }else if(S.phase==='tech'){
+        if(S.techWaitingForTarget)handleTechSlotClick(p,idx);
+    }
+});
+document.addEventListener('dragover',(e)=>{const slot=e.target.closest('.slot');if(slot && S.phase==='setup'){const p=parseInt(slot.dataset.player);if(p===S.current && !S.players[p].fixed){e.preventDefault();slot.classList.add('drag-over')}}});
+document.addEventListener('dragleave',(e)=>{const slot=e.target.closest('.slot');if(slot)slot.classList.remove('drag-over')});
+document.addEventListener('drop',(e)=>{
+    e.preventDefault(); const slot=e.target.closest('.slot'); if(!slot)return;
+    slot.classList.remove('drag-over');
+    const p=parseInt(slot.dataset.player), idx=parseInt(slot.dataset.slot);
+    const charId=e.dataTransfer.getData('text/plain');
+    if(charId && S.phase==='setup' && p===S.current && !S.players[p].fixed)placeChar(p,idx,charId);
+});
+document.getElementById('btnConfirmFactions').addEventListener('click',confirmFactions);
+document.getElementById('btnConfirmSetup').addEventListener('click',confirmSetup);
+document.getElementById('btnSkipTech').addEventListener('click',skipTechTurn);
+document.getElementById('btnReset').addEventListener('click',()=>{
+    document.getElementById('modal').classList.remove('show');
+    if(S.gameOver)initGame();
+    else{if(confirm('Сбросить текущий раунд?'))initGame()}
+});
+
+// ===================================================================
+// 10. СТАРТ
+// ===================================================================
+initGame();
+log('💡 Исправлено: убран просмотр чужих карт, битва по слотам, Проходческий Монстр работает корректно.');
+</script>
+</body>
+</html>
